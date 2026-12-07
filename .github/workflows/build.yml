@@ -7,32 +7,26 @@ on:
 jobs:
   export-android:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.4
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Setup Export Templates, SDK & Keystore
+      - name: Setup Debug Keystore
         run: |
-          mkdir -p ~/.local/share/godot ~/.android ~/.config/godot
-          cp -r /root/.local/share/godot/export_templates ~/.local/share/godot/
+          mkdir -p ~/.android
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          JAVA_PATH=$(dirname $(dirname $(readlink -f $(which java))))
-          SDK_PATH=$(dirname $(dirname $(find / -name "apksigner" 2>/dev/null | head -n 1)))
-          echo "Detected JAVA_PATH=$JAVA_PATH and SDK_PATH=$SDK_PATH"
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "/github/home/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_PATH" "$SDK_PATH" > ~/.config/godot/editor_settings-4.4.tres
 
-      - name: Import & Export Android APK
-        run: |
-          mkdir -p build/android
-          godot --headless --import
-          godot --headless --verbose --export-debug "Android" build/android/my_game.apk
+      - name: Export Godot Project
+        uses: firebelley/godot-export@v6.0.0
+        with:
+          godot_executable_download_url: https://github.com
+          godot_export_templates_download_url: https://github.com
+          relative_project_path: ./
+          archive_output: false
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
           path: build/android/my_game.apk
-
 
