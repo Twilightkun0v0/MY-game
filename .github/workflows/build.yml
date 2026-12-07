@@ -11,21 +11,36 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Setup Debug Keystore
+      - name: Download Godot 4.4 & Export Templates
         run: |
-          mkdir -p ~/.android
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          mkdir -p ~/.local/share/godot/export_templates/4.4.stable
+          wget -q https://github.com
+          unzip -q Godot_v4.4-stable_linux.x86_64.zip
+          mv Godot_v4.4-stable_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+          wget -q https://github.com
+          unzip -q Godot_v4.4-stable_export_templates.tpz -d temp_templates
+          mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.4.stable/
 
-      - name: Export Godot Project
-        uses: firebelley/godot-export@v6.0.0
-        with:
-          godot_executable_download_url: https://github.com
-          godot_export_templates_download_url: https://github.com
-          relative_project_path: ./
-          archive_output: false
+      - name: Setup Android SDK & Debug Keystore
+        run: |
+          mkdir -p ~/.android ~/.config/godot
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          JAVA_PATH=$(dirname $(dirname $(readlink -f $(which java))))
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_PATH" "$ANDROID_HOME" "$HOME" > ~/.config/godot/editor_settings-4.4.tres
+
+      - name: Import & Export Android APK
+        run: |
+          mkdir -p build/android
+          godot --headless --import
+          godot --headless --verbose --export-debug "Android" build/android/my_game.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: build/android/my_game.apk
+
         with:
           name: android-apk
           path: build/android/my_game.apk
