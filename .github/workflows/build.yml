@@ -19,16 +19,9 @@ jobs:
           cp -r /root/.local/share/godot/export_templates ~/.local/share/godot/
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
           JAVA_PATH=$(dirname $(dirname $(readlink -f $(which java))))
-          cat <<EOF > ~/.config/godot/editor_settings-4.4.tres
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "$JAVA_PATH"
-          export/android/android_sdk_path = "/usr/lib/android-sdk"
-          export/android/debug_keystore = "/github/home/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
+          SDK_PATH=$(dirname $(dirname $(find / -name "apksigner" 2>/dev/null | head -n 1)))
+          echo "Detected JAVA_PATH=$JAVA_PATH and SDK_PATH=$SDK_PATH"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "/github/home/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_PATH" "$SDK_PATH" > ~/.config/godot/editor_settings-4.4.tres
 
       - name: Import & Export Android APK
         run: |
