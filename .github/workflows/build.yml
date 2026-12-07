@@ -13,11 +13,22 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Setup Android SDK & Keystore
+      - name: Setup Export Templates, SDK & Keystore
         run: |
-          mkdir -p ~/.android ~/.config/godot
+          mkdir -p ~/.local/share/godot ~/.android ~/.config/godot
+          cp -r /root/.local/share/godot/export_templates ~/.local/share/godot/
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          echo 'export/android/android_sdk_path = "/usr/lib/android-sdk"' > ~/.config/godot/editor_settings-4.4.tres
+          JAVA_PATH=$(dirname $(dirname $(readlink -f $(which java))))
+          cat <<EOF > ~/.config/godot/editor_settings-4.4.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_PATH"
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/debug_keystore = "/github/home/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
 
       - name: Import & Export Android APK
         run: |
@@ -30,4 +41,5 @@ jobs:
         with:
           name: android-apk
           path: build/android/my_game.apk
+
 
