@@ -14,11 +14,11 @@ jobs:
       - name: Download Godot 4.4 & Export Templates
         run: |
           mkdir -p ~/.local/share/godot/export_templates/4.4.stable
-          wget -q https://github.com
+          wget -q "https://github.com"
           unzip -q Godot_v4.4-stable_linux.x86_64.zip
-          mv Godot_v4.4-stable_linux.x86_64 /usr/local/bin/godot
-          chmod +x /usr/local/bin/godot
-          wget -q https://github.com
+          sudo mv Godot_v4.4-stable_linux.x86_64 /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          wget -q "https://github.com"
           unzip -q Godot_v4.4-stable_export_templates.tpz -d temp_templates
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.4.stable/
 
@@ -40,8 +40,3 @@ jobs:
         with:
           name: android-apk
           path: build/android/my_game.apk
-
-        with:
-          name: android-apk
-          path: build/android/my_game.apk
-
