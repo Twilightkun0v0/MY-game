@@ -1,11 +1,11 @@
-name: Build Android APK
+name: Build Web Game
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  export-android:
+  export-web:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout project
@@ -18,22 +18,14 @@ jobs:
           use-dotnet: false
           include-templates: true
 
-      - name: Setup Android Keystore & Settings
+      - name: Import & Export Web Build
         run: |
-          mkdir -p ~/.android ~/.config/godot
-          cp -rn ~/.local/share/godot/export_templates/4.4.0.stable ~/.local/share/godot/export_templates/4.4.stable || true
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          JAVA_PATH=$(dirname $(dirname $(readlink -f $(which java))))
+          mkdir -p build/web
           godot --headless --import
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_PATH" "$ANDROID_HOME" "$HOME" > ~/.config/godot/editor_settings-4.4.tres
+          godot --headless --verbose --export-release "Web" build/web/index.html
 
-      - name: Export Android APK
-        run: |
-          mkdir -p build/android
-          godot --headless --verbose --export-debug "Android" build/android/my_game.apk
-
-      - name: Upload APK
+      - name: Upload Web Build
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
-          path: build/android/my_game.apk
+          name: web-game
+          path: build/web/
