@@ -11,33 +11,24 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Download Godot 4.4 & Export Templates
-        run: |
-          mkdir -p ~/.local/share/godot/export_templates/4.4.stable
-          BASE=$(printf "%s/%s/%s" "https://github.com" "godotengine/godot-builds" "releases/download/4.4-stable")
-          wget -q "$BASE/Godot_v4.4-stable_linux.x86_64.zip"
-          unzip -q Godot_v4.4-stable_linux.x86_64.zip
-          sudo mv Godot_v4.4-stable_linux.x86_64 /usr/local/bin/godot
-          sudo chmod +x /usr/local/bin/godot
-          wget -q "$BASE/Godot_v4.4-stable_export_templates.tpz"
-          unzip -q Godot_v4.4-stable_export_templates.tpz -d temp_templates
-          mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.4.stable/
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.0
+          use-dotnet: false
+          include-templates: true
 
-      - name: Setup Android SDK & Debug Keystore
+      - name: Setup Android Keystore & SDK
         run: |
           mkdir -p ~/.android ~/.config/godot
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
           JAVA_PATH=$(dirname $(dirname $(readlink -f $(which java))))
-          echo "JAVA_HOME=$JAVA_PATH" >> $GITHUB_ENV
-          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+          godot --headless --import
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_PATH" "$ANDROID_HOME" "$HOME" > ~/.config/godot/editor_settings-4.4.tres
 
-      - name: Import & Export Android APK
+      - name: Export Android APK
         run: |
           mkdir -p build/android
-          godot --headless --import
-          printf '\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s/.android/debug.keystore"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME" >> ~/.config/godot/editor_settings-4.4.tres
           godot --headless --verbose --export-debug "Android" build/android/my_game.apk
 
       - name: Upload APK
